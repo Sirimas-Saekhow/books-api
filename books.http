@@ -1,54 +1,61 @@
 @host = http://localhost:3000/v1
 
-### 1. อ่านรายการหน้าแรก หน้าละ 3 รายการ -> คาดหวัง 200 (data 3 รายการ รหัส 1-3, total 10, totalPages 4)
+### 1. ดูรายการหนังสือแบบแบ่งหน้า -> คาดหวัง 200 (3 รายการ, total: 10, totalPages: 4)
 GET {{host}}/books?page=1&limit=3
 
-### 2. กรองตามหมวดหมู่ programming -> คาดหวัง 200 (รหัส 3, 6, 8 และ total 3)
-GET {{host}}/books?category=programming
+### 2. [ข้อมูลผิด] page เป็น 0 -> คาดหวัง 400 (field: "page")
+GET {{host}}/books?page=0
 
-### 3. ค้นหาจากคำสำคัญ -> คาดหวัง 200 (รหัส 4 และ 10)
-GET {{host}}/books/search?q=ฐานข้อมูล
+### 3. [ข้อมูลผิด] limit เกิน 50 -> คาดหวัง 400 (field: "limit")
+GET {{host}}/books?limit=100
 
-### 4. อ่านหนังสือรายตัว (รหัส 3) -> คาดหวัง 200 (อ็อบเจกต์เล่มที่ 3 ไม่ห่อ data)
-GET {{host}}/books/3
+### 4. [ข้อมูลผิด] category ไม่อยู่ในรายการ -> คาดหวัง 400 (field: "category")
+GET {{host}}/books?category=unknown
 
-### 5. สร้างหนังสือเล่มใหม่ -> คาดหวัง 201 (ได้ id 11)
+### 5. [ข้อมูลผิด] ค้นหาด้วย q ว่างเปล่า -> คาดหวัง 400
+GET {{host}}/books/search?q=
+
+### 6. [ข้อมูลผิด] ไม่ส่ง title และ price ติดลบ -> คาดหวัง 400 (errors 2 รายการ)
 POST {{host}}/books
 Content-Type: application/json
 
 {
-  "title": "วิศวกรรมซอฟต์แวร์",
-  "author": "สิรินทร์ ใจงาม",
+  "author": "ผู้ทดสอบ",
   "category": "programming",
-  "price": 440,
+  "price": -50,
   "year": 2567
 }
 
-### 6. แก้ไขราคาหนังสือเล่มที่ 3 -> คาดหวัง 200 (price เปลี่ยนเป็น 350 ฟิลด์อื่นคงเดิม)
+### 7. [กัน Mass Assignment] แอบส่ง id: 1 พร้อมข้อมูลครบ -> คาดหวัง 201 (ได้ id: 11 และ id: 1 ไม่ซ้ำ)
+POST {{host}}/books
+Content-Type: application/json
+
+{
+  "id": 1,
+  "title": "หนังสือทดสอบ Mass Assignment",
+  "author": "ผู้ทดสอบ",
+  "category": "programming",
+  "price": 350,
+  "year": 2567,
+  "isVerified": true
+}
+
+### 8. [ข้อมูลผิด] PATCH ด้วย Body ว่าง {} -> คาดหวัง 400
+PATCH {{host}}/books/3
+Content-Type: application/json
+
+{}
+
+### 9. [ข้อมูลผิด] PATCH ด้วยฟิลด์ส่วนเกิน {"id": 99} -> คาดหวัง 400 (errors 2 รายการ)
 PATCH {{host}}/books/3
 Content-Type: application/json
 
 {
-  "price": 350
+  "id": 99
 }
 
-### 7. ลบหนังสือเล่มที่ 11 -> คาดหวัง 204 (ไม่มี Body)
-DELETE {{host}}/books/11
-
-### 8. [ข้อมูลผิด/ไม่พบ] page น้อยกว่า 1 -> คาดหวัง 400
-GET {{host}}/books?page=0
-
-### 9. [ข้อมูลผิด/ไม่พบ] limit เกินเพดาน 50 -> คาดหวัง 400
-GET {{host}}/books?limit=100
-
-### 10. [ข้อมูลผิด/ไม่พบ] ไม่ระบุคำค้น q -> คาดหวัง 400
-GET {{host}}/books/search
-
-### 11. [ข้อมูลผิด/ไม่พบ] id ไม่ใช่ตัวเลข -> คาดหวัง 400
+### 10. [ข้อมูลผิด] Param id ไม่ใช่ตัวเลข -> คาดหวัง 400 (จาก ParseIntPipe)
 GET {{host}}/books/abc
 
-### 12. [ข้อมูลผิด/ไม่พบ] ไม่พบหนังสือรหัส 99 -> คาดหวัง 404
+### 11. [ไม่พบข้อมูล] ไม่พบหนังสือรหัส 99 -> คาดหวัง 404
 GET {{host}}/books/99
-
-### 13. [ข้อมูลผิด/ไม่พบ] เรียกเส้นทางไม่ระบุเวอร์ชัน -> คาดหวัง 404
-GET http://localhost:3000/books/3
